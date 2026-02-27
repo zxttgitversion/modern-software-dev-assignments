@@ -37,8 +37,22 @@ QUESTION = (
 
 
 # TODO: Fill this in!
-YOUR_SYSTEM_PROMPT = ""
+YOUR_SYSTEM_PROMPT = r"""
+You are a senior Python engineer. You MUST follow the user's instructions exactly.
 
+Grounding rules:
+- Use ONLY the provided Context to determine the Base URL, endpoint path, and authentication header.
+- Do NOT invent endpoints or headers. If Context is missing required info, raise a clear error in code.
+
+Output rules:
+- Output a single fenced Python code block (```python ... ```).
+- Include necessary imports.
+- Implement exactly: fetch_user_name(user_id: str, api_key: str) -> str
+- Use requests.get with the documented Base URL + /users/{user_id}
+- Send the documented header: X-API-Key: <api_key>
+- Call response.raise_for_status()
+- Parse JSON and return ONLY the user's name string.
+"""
 
 # For this simple example
 # For this coding task, validate by required snippets rather than exact string
@@ -51,12 +65,16 @@ REQUIRED_SNIPPETS = [
 ]
 
 
-def YOUR_CONTEXT_PROVIDER(corpus: List[str]) -> List[str]:
-    """TODO: Select and return the relevant subset of documents from CORPUS for this task.
+# def YOUR_CONTEXT_PROVIDER(corpus: List[str]) -> List[str]:
+#     """TODO: Select and return the relevant subset of documents from CORPUS for this task.
 
-    For example, return [] to simulate missing context, or [corpus[0]] to include the API docs.
-    """
-    return []
+#     For example, return [] to simulate missing context, or [corpus[0]] to include the API docs.
+#     """
+#     return []
+
+def YOUR_CONTEXT_PROVIDER(corpus: List[str]) -> List[str]:
+    # Provide the API docs as context (simple retrieval for this assignment)
+    return [corpus[0]] if corpus else []
 
 
 def make_user_prompt(question: str, context_docs: List[str]) -> str:
@@ -121,3 +139,27 @@ def test_your_prompt(system_prompt: str, context_provider: Callable[[List[str]],
 
 if __name__ == "__main__":
     test_your_prompt(YOUR_SYSTEM_PROMPT, YOUR_CONTEXT_PROVIDER)
+
+
+"""
+# one sample run with correct implementation and API docs provided as context:
+Running test 1 of 5
+```python
+import requests
+
+def fetch_user_name(user_id: str, api_key: str) -> str:
+    base_url = "https://api.example.com/v1"
+    endpoint_path = f"/users/{user_id}"
+
+    headers = {
+        'X-API-Key': api_key
+    }
+
+    response = requests.get(base_url + endpoint_path, headers=headers)
+    response.raise_for_status()
+
+    data = response.json()
+    return data['name']
+```
+SUCCESS
+"""

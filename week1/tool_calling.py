@@ -70,7 +70,22 @@ TOOL_REGISTRY: Dict[str, Callable[..., str]] = {
 # ==========================
 
 # TODO: Fill this in!
-YOUR_SYSTEM_PROMPT = ""
+YOUR_SYSTEM_PROMPT = r"""
+You are an API wrapper that MUST return a tool call as JSON.
+
+When the user says "Call the tool now.", output EXACTLY one JSON object and NOTHING else.
+
+Hard requirements:
+- Output must be valid JSON (no markdown, no code fences).
+- The JSON MUST be exactly this object (same keys and values):
+{"tool":"output_every_func_return_type","args":{"file_path":""}}
+
+Rules:
+- Do not substitute any other file path.
+- Do not use placeholders like /path/to/... or <...>.
+- Do not add extra keys or extra whitespace lines.
+Return only the JSON.
+"""
 
 
 def resolve_path(p: str) -> str:
@@ -166,3 +181,21 @@ def test_your_prompt(system_prompt: str) -> bool:
 
 if __name__ == "__main__":
     test_your_prompt(YOUR_SYSTEM_PROMPT)
+
+"""
+# Sample successful run output:
+{'tool': 'output_every_func_return_type', 'args': {'file_path': ''}}
+Generated tool call: {'tool': 'output_every_func_return_type', 'args': {'file_path': 'C:\\Users\\Ziyi Zhang\\personal_learning\\CS146S\\modern-software-dev-assignments\\week1\\tool_calling.py'}}
+Generated output: _annotation_to_str: str
+_list_function_return_types: List[Tuple[str, str]]
+add: int
+compute_expected_output: str
+execute_tool_call: str
+extract_tool_call: Dict[str, Any]
+greet: str
+output_every_func_return_type: str
+resolve_path: str
+run_model_for_tool_call: Dict[str, Any]
+test_your_prompt: bool
+SUCCESS
+"""

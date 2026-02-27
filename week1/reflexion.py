@@ -15,8 +15,20 @@ Keep the implementation minimal.
 """
 
 # TODO: Fill this in!
-YOUR_REFLEXION_PROMPT = ""
+YOUR_REFLEXION_PROMPT = r"""
+You are a code-fixing assistant.
 
+You will receive:
+(1) the previous Python implementation of is_valid_password(password: str) -> bool
+(2) a list of failing test diagnostics.
+
+Task:
+- Produce an improved implementation that passes all tests by addressing the diagnostics.
+- Keep the implementation minimal.
+- Output ONLY a single fenced Python code block.
+- The code block must define exactly: is_valid_password(password: str) -> bool
+- No prose and no comments.
+"""
 
 # Ground-truth test suite used to evaluate generated code
 SPECIALS = set("!@#$%^&*()-_")
@@ -90,14 +102,39 @@ def generate_initial_function(system_prompt: str) -> str:
     )
     return extract_code_block(response.message.content)
 
+# def your_build_reflexion_context(prev_code: str, failures: List[str]) -> str:
+#     """TODO: Build the user message for the reflexion step using prev_code and failures.
+
+#     Return a string that will be sent as the user content alongside the reflexion system prompt.
+#     """
+#     return ""
 
 def your_build_reflexion_context(prev_code: str, failures: List[str]) -> str:
     """TODO: Build the user message for the reflexion step using prev_code and failures.
 
     Return a string that will be sent as the user content alongside the reflexion system prompt.
     """
-    return ""
+    if failures:
+        failure_text = "\n".join(f"- {f}" for f in failures)
+    else:
+        failure_text = "(none)"
 
+    return (
+        "Previous code:\n"
+        "```python\n"
+        f"{prev_code}\n"
+        "```\n\n"
+        "Test failures:\n"
+        f"{failure_text}\n\n"
+        "Rules the function must enforce:\n"
+        "- length >= 8\n"
+        "- contains at least one lowercase letter\n"
+        "- contains at least one uppercase letter\n"
+        "- contains at least one digit\n"
+        "- contains at least one special character from: !@#$%^&*()-_\n"
+        "- contains no whitespace\n\n"
+        "Now output the corrected implementation as a single Python code block.\n"
+    )
 
 def apply_reflexion(
     reflexion_prompt: str,
@@ -151,3 +188,56 @@ def run_reflexion_flow(
 
 if __name__ == "__main__":
     run_reflexion_flow(SYSTEM_PROMPT, YOUR_REFLEXION_PROMPT, your_build_reflexion_context)
+
+
+"""
+#  sample output from a run of the reflexion flow with the provided implementation of your_build_reflexion_context
+
+Initial code:
+def is_valid_password(password: str) -> bool:
+    return len(password) >= 8 and any(c.isalpha() for c in password) and any(c.isdigit() for c in password)
+FAILURE (initial implementation failed some tests): ['Input: password1! → expected False, got True. Failing checks: missing uppercase', 'Input: Password1 → expected False, got True. Failing checks: missing special']
+REFLECTION CONTEXT: Previous code:
+```python
+def is_valid_password(password: str) -> bool:
+    return len(password) >= 8 and any(c.isalpha() for c in password) and any(c.isdigit() for c in password)
+```
+
+Test failures:
+- Input: password1! → expected False, got True. Failing checks: missing uppercase
+- Input: Password1 → expected False, got True. Failing checks: missing special
+
+Rules the function must enforce:
+- length >= 8
+- contains at least one lowercase letter
+- contains at least one uppercase letter
+- contains at least one digit
+- contains at least one special character from: !@#$%^&*()-_
+- contains no whitespace
+
+Now output the corrected implementation as a single Python code block.
+,
+You are a code-fixing assistant.
+
+You will receive:
+(1) the previous Python implementation of is_valid_password(password: str) -> bool
+(2) a list of failing test diagnostics.
+
+Task:
+- Produce an improved implementation that passes all tests by addressing the diagnostics.
+- Keep the implementation minimal.
+- Output ONLY a single fenced Python code block.
+- The code block must define exactly: is_valid_password(password: str) -> bool
+- No prose and no comments.
+
+
+Improved code:
+def is_valid_password(password: str) -> bool:
+    return (len(password) >= 8
+            and any(c.islower() for c in password)
+            and any(c.isupper() for c in password)
+            and any(c.isdigit() for c in password)
+            and any(c in '!@#$%^&*()-_' for c in password)
+            and not any(c.isspace() for c in password))
+SUCCESS
+"""
